@@ -52,7 +52,7 @@ def render_markdown(project_name: str, docstrings) -> str:
         keep_trailing_newline=True,
     ).get_template("default.md")
     items = []
-    for docstring in docstrings:
+    for docstring in sorted(docstrings, key=lambda d: str(d.module_path)):
         title, body = split_docstring(docstring.body)
         items.append(
             {"title": title, "module_path": docstring.module_path, "body": body}
