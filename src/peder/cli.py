@@ -4,6 +4,7 @@ import argparse
 from pathlib import Path
 from typing import Optional, Sequence
 
+from jinja2 import Environment, PackageLoader
 from pede import Pede
 
 REPORT_FORMATS = ("markdown",)
@@ -39,19 +40,27 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def render_markdown(docstrings) -> str:
-    lines = ["# Exception docstrings", ""]
-    projects: dict[str, list] = {}
+def split_docstring(body: str) -> tuple[str, str]:
+    """Split a docstring into its title (first line) and the remaining text."""
+    title, _, rest = body.strip().partition("\n")
+    return title.strip(), rest.strip()
+
+
+def render_markdown(project_name: str, docstrings) -> str:
+    template = Environment(
+        loader=PackageLoader("peder", "templates"),
+        keep_trailing_newline=True,
+    ).get_template("default.md")
+    items = []
     for docstring in docstrings:
-        projects.setdefault(docstring.project_name, []).append(docstring)
-    for project_name, items in projects.items():
-        lines += [f"## {project_name}", ""]
-        for item in items:
-            lines += [f"### `{item.module_path}`", "", item.body, ""]
-    return "\n".join(lines)
+        title, body = split_docstring(docstring.body)
+        items.append(
+            {"title": title, "module_path": docstring.module_path, "body": body}
+        )
+    return template.render(project={"name": project_name, "docstrings": items})
 
 
-RENDERERS = {"markdown": (render_markdown, "report.md")}
+RENDERERS = {"markdown": (render_markdown, ".md")}
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
@@ -63,9 +72,15 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 
     docstrings = Pede(args.projects).extract()
 
-    render, filename = RENDERERS[args.report_format]
+    render, extension = RENDERERS[args.report_format]
     args.reports_output.mkdir(parents=True, exist_ok=True)
-    report_path = args.reports_output / filename
-    report_path.write_text(render(docstrings), encoding="utf-8")
-    print(f"Report written to {report_path}")
+
+    by_project: dict[str, list] = {project.name: [] for project in args.projects}
+    for docstring in docstrings:
+        by_project[docstring.project_name].append(docstring)
+
+    for project_name, items in by_project.items():
+        report_path = args.reports_output / f"{project_name}{extension}"
+        report_path.write_text(render(project_name, items), encoding="utf-8")
+        print(f"Report written to {report_path}")
     return 0

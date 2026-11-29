@@ -28,4 +28,4 @@ peder --projects path/to/project-a path/to/project-b --reports-output reports/
 | `--reports-output` | Directory where reports are saved. Created if missing. Required. |
 | `--report-format` | Report format. Defaults to `markdown`. |
 
-The markdown report is written to `<reports-output>/report.md`, with one section per project and one subsection per module.
+One report is written per project, to `<reports-output>/<project-name>.md`. The markdown report is rendered with the Jinja template `src/peder/templates/default.md`. The first line of each exception docstring is used as its title.

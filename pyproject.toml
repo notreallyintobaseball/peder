@@ -10,6 +10,7 @@ readme = "README.md"
 requires-python = ">=3.9"
 dependencies = [
     "pede @ git+https://github.com/notreallyintobaseball/pede.git",
+    "jinja2>=3.0",
 ]
 
 [project.scripts]
@@ -17,3 +18,6 @@ peder = "peder.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+peder = ["templates/*.md"]
