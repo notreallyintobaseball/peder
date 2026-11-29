@@ -1,0 +1,33 @@
+name: test
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+jobs:
+  report:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.9", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install peder
+        run: pip install .
+
+      - name: Clone pede-example-project
+        run: |
+          mkdir -p playground
+          git clone --depth 1 https://github.com/notreallyintobaseball/pede-example-project.git playground/pede-example-project
+
+      - name: Generate markdown report
+        run: peder --projects playground/pede-example-project --reports-output reports --report-format markdown
+
+      - name: Compare report with reference
+        run: diff -u tests/reference/pede-example-project.md reports/pede-example-project.md
